@@ -1,0 +1,748 @@
+---
+title: "Nicotine Vaping, Marijuana Use, and Mental Health Across Developmental Stages"
+subtitle: "A Survey-Weighted Analysis of NSDUH 2024"
+author: "Hrideta Rimu and Wiktoria Ziemba"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    theme: cosmo
+    code_folding: hide
+---
+
+```{r setup, include=FALSE}
+library(tidyverse)
+library(knitr)
+
+knitr::opts_chunk$set(
+  echo = FALSE,
+  warning = FALSE,
+  message = FALSE,
+  fig.align = "center",
+  out.width = "95%"
+)
+
+table_dir <- "../outputs/tables"
+figure_dir <- "../outputs/figures"
+
+read_table <- function(filename) {
+  read_csv(
+    file.path(table_dir, filename),
+    show_col_types = FALSE
+  )
+}
+
+show_figure <- function(filename) {
+  knitr::include_graphics(
+    file.path(figure_dir, filename)
+  )
+}
+
+age <- read_table("age_distribution.csv")
+counts <- read_table("substance_use_counts.csv")
+depression <- read_table("depression_prevalence.csv")
+anxiety <- read_table("anxiety_scores.csv")
+spd <- read_table("psychological_distress.csv")
+odds <- read_table("adjusted_odds_ratios.csv")
+interaction <- read_table("interaction_results.csv")
+gad <- read_table("adjusted_anxiety_results.csv")
+spd_or <- read_table("spd_odds_ratios.csv")
+sensitivity <- read_table("sensitivity_analysis.csv")
+reliability <- read_table("estimate_reliability.csv")
+multiple <- read_table("multiple_testing.csv")
+samples <- read_table("model_sample_sizes.csv")
+```
+
+# Abstract
+
+This study examines associations between nicotine
+vaping, marijuana use, and mental health outcomes
+among adolescents and young adults using the 2024
+National Survey on Drug Use and Health (NSDUH).
+
+The research population included 25,943 participants
+aged 14–29 years. Survey-weighted descriptive
+statistics, logistic regression, linear regression,
+interaction analysis, and sensitivity analysis were
+used to investigate depression, anxiety, and serious
+psychological distress.
+
+Adolescent participants reporting both nicotine
+vaping and marijuana use exhibited an estimated
+depression prevalence of 46.3%, compared with 14.6%
+among participants reporting neither. Following
+covariate adjustment, adolescent co-users had
+approximately 3.26 times the odds of depression.
+
+Among young adults, co-use was associated with
+approximately twice the adjusted odds of depression
+and 2.27 times the adjusted odds of serious
+psychological distress.
+
+The findings demonstrate associations between
+substance use patterns and mental health outcomes.
+However, the cross-sectional study design does not
+permit causal conclusions.
+
+**Keywords:** NSDUH, nicotine vaping, marijuana,
+mental health, depression, anxiety, survey statistics.
+
+# Introduction
+
+Adolescence and young adulthood represent important
+developmental periods during which behavioral,
+social, and psychological changes occur.
+
+Understanding the relationship between substance use
+and mental health during these developmental stages
+is important for public health research.
+
+This study investigates whether patterns of nicotine
+vaping and marijuana use are associated with
+depression, anxiety, and serious psychological
+distress.
+
+Unlike an analysis based solely on raw sample
+statistics, this project incorporates the complex
+survey design to obtain weighted population estimates
+and appropriate measures of statistical uncertainty.
+
+# Research Questions and Hypotheses
+
+## Research Questions
+
+1. Is nicotine vaping associated with depression
+   and anxiety?
+
+2. Is marijuana use associated with adverse mental
+   health outcomes?
+
+3. Are individuals reporting both substances more
+   likely to report mental health problems than
+   individuals reporting neither?
+
+4. How do estimated associations vary between
+   adolescents and young adults?
+
+5. Do associations persist after adjustment for
+   demographic and health-related variables?
+
+## Research Hypotheses
+
+- H1: Substance use is associated with higher odds
+  of depression.
+
+- H2: Substance use is associated with higher
+  anxiety scores.
+
+- H3: Co-use is associated with higher odds of
+  psychological distress among young adults.
+
+- H4: Nicotine vaping and marijuana use exhibit
+  a multiplicative interaction in depression models.
+
+# Data Understanding
+
+## Dataset
+
+The dataset was obtained from the 2024 National
+Survey on Drug Use and Health, administered by
+the Substance Abuse and Mental Health Services
+Administration (SAMHSA).
+
+NSDUH collects information about substance use,
+mental health, and related characteristics in the
+civilian, noninstitutionalized United States
+population aged 12 years and older.
+
+## Study Population
+
+The study focuses on two developmental groups:
+
+- Adolescents aged 14–17 years.
+- Young adults aged 18–29 years.
+
+```{r population}
+age %>%
+  select(Age_Group, Count, Percentage) %>%
+  kable(
+    caption = "Age distribution of study participants",
+    digits = 2
+  )
+```
+
+```{r age-figure}
+show_figure("age_distribution.png")
+```
+
+The initial study population consisted of
+7,807 adolescents and 18,136 young adults.
+
+## Research Variables
+
+| Variable | Description |
+|---|---|
+| AGE3 | Age category |
+| NICVAPMON | Past-month nicotine vaping |
+| MRJMON | Past-month marijuana use |
+| YMDEYR | Youth past-year major depressive episode |
+| IRAMDEYR | Adult past-year major depressive episode |
+| YGADTOTSC | Youth anxiety score |
+| AGADTOTSC | Adult anxiety score |
+| SPDPSTYR | Adult past-year psychological distress |
+| IRSEX | Sex |
+| NEWRACE2 | Race and ethnicity category |
+| HEALTH2 | General health |
+| EDUHIGHCAT | Educational attainment |
+| ANALWT2_C | Survey sampling weight |
+| VEREP | Variance estimation unit |
+| VESTR_C | Variance estimation stratum |
+
+# Data Preparation
+
+Data preparation included variable validation,
+missing value assessment, cohort selection,
+categorical encoding, and construction of
+substance use groups.
+
+Participants were categorized into four mutually
+exclusive exposure groups:
+
+1. Neither nicotine vaping nor marijuana use.
+2. Nicotine vaping only.
+3. Marijuana use only.
+4. Both nicotine vaping and marijuana use.
+
+These categories refer specifically to the
+past-month exposures studied and do not exclude
+the possibility of other substance use.
+
+Missing values and unexpected exposure or outcome
+codes were excluded from the applicable analyses.
+
+Outcome-specific analytical samples were created
+to avoid unnecessary exclusion of participants
+with valid information for other outcomes.
+
+## Missing Data Assessment
+
+```{r missing-figure}
+show_figure("02_missing_values.png")
+```
+
+Some missing observations reflect age-specific
+questionnaire eligibility rather than ordinary
+missing responses. Special survey response codes
+also require separate consideration.
+
+## Analytical Sample Sizes
+
+```{r sample-table}
+samples %>%
+  kable(
+    caption = "Sample sizes for statistical models"
+  )
+```
+
+# Exploratory Data Analysis
+
+## Substance Use Distribution
+
+```{r count-table}
+counts %>%
+  pivot_wider(
+    names_from = dev_stage,
+    values_from = Sample_Count
+  ) %>%
+  kable(
+    caption = "Unweighted substance use group counts"
+  )
+```
+
+```{r substance-figure}
+show_figure("03_substance_use_counts.png")
+```
+
+## Depression Prevalence
+
+```{r depression-table}
+depression %>%
+  select(
+    Population,
+    use_group,
+    Prevalence_Percent,
+    Lower_CI,
+    Upper_CI
+  ) %>%
+  kable(
+    digits = 2,
+    caption = "Weighted depression prevalence and 95% confidence intervals"
+  )
+```
+
+```{r depression-figure}
+show_figure("04_depression_prevalence.png")
+```
+
+Co-users exhibited the highest estimated
+unadjusted depression prevalence in both
+developmental groups.
+
+## Anxiety Scores
+
+```{r anxiety-table}
+anxiety %>%
+  kable(
+    digits = 2,
+    caption = "Survey-weighted mean anxiety scores"
+  )
+```
+
+```{r anxiety-figure}
+show_figure("05_anxiety_scores.png")
+```
+
+The estimated mean anxiety score was higher
+among participants reporting substance use than
+among the corresponding reference groups.
+
+## Serious Psychological Distress
+
+```{r spd-table}
+spd %>%
+  mutate(
+    Prevalence = ad_spd_py * 100,
+    Lower_CI = ci_l * 100,
+    Upper_CI = ci_u * 100
+  ) %>%
+  select(
+    use_group,
+    Prevalence,
+    Lower_CI,
+    Upper_CI
+  ) %>%
+  kable(
+    digits = 2,
+    caption = "Weighted psychological distress prevalence (%)"
+  )
+```
+
+```{r spd-figure}
+show_figure("06_psychological_distress.png")
+```
+
+```{r combined-figure}
+show_figure("07_combined_mental_health.png")
+```
+
+# Statistical Methodology
+
+## Complex Survey Design
+
+The survey design incorporates sampling weights,
+stratification, and variance estimation units.
+
+The weighted prevalence of a binary outcome is:
+
+$$
+\hat{p}_w =
+\frac{\sum_{i=1}^{n} w_i y_i}
+{\sum_{i=1}^{n} w_i}
+$$
+
+where $w_i$ represents the survey weight and
+$y_i$ represents the binary outcome.
+
+The full survey design was constructed before
+selecting the research population.
+
+## Logistic Regression
+
+Survey-weighted logistic regression was used
+to examine binary mental health outcomes.
+
+$$
+\log\left(\frac{p}{1-p}\right)
+=
+\beta_0+\beta_1X_1+\cdots+\beta_kX_k
+$$
+
+Adjusted odds ratios were calculated using:
+
+$$
+OR=e^{\beta}
+$$
+
+An odds ratio greater than one indicates higher
+estimated odds relative to the reference group.
+
+## Linear Regression
+
+Survey-weighted linear regression was used to
+examine differences in anxiety scores.
+
+$$
+Y_i=\beta_0+\sum_{j=1}^{k}\beta_jX_{ij}
++\epsilon_i
+$$
+
+Regression coefficients represent adjusted
+differences in mean anxiety scores.
+
+## Covariate Adjustment
+
+The demographic models adjusted for age, sex,
+and race or ethnicity.
+
+The expanded adolescent models additionally
+adjusted for general health.
+
+The expanded young adult models additionally
+adjusted for general health and education.
+
+## Interaction Analysis
+
+A multiplicative interaction term was included
+to evaluate the joint association of nicotine
+vaping and marijuana use.
+
+$$
+\text{logit}(p)=
+\beta_0+\beta_1N+\beta_2M+\beta_3NM+
+\boldsymbol{\gamma}^{T}\mathbf{X}
+$$
+
+The interaction coefficient evaluates departure
+from a multiplicative odds model.
+
+# Statistical Results
+
+## Adjusted Depression Odds Ratios
+
+```{r adjusted-or}
+odds %>%
+  filter(Model == "Fully adjusted") %>%
+  select(
+    Population,
+    Substance_Group,
+    estimate,
+    conf.low,
+    conf.high,
+    p.value
+  ) %>%
+  kable(
+    digits = 4,
+    caption = "Adjusted odds ratios for depression"
+  )
+```
+
+```{r forest-figure}
+show_figure("08_depression_forest_plot.png")
+```
+
+All three substance use groups among adolescents
+exhibited significantly higher adjusted odds of
+depression relative to the reference group.
+
+Among young adults, marijuana use and co-use
+remained statistically significant. Nicotine-only
+vaping was not statistically significant in the
+expanded depression model.
+
+## Adjusted Anxiety Results
+
+```{r gad-results}
+gad %>%
+  select(
+    Population,
+    term,
+    estimate,
+    conf.low,
+    conf.high,
+    p.value
+  ) %>%
+  kable(
+    digits = 4,
+    caption = "Adjusted differences in anxiety scores"
+  )
+```
+
+Among adolescents, nicotine-only vaping and co-use
+were associated with significantly higher anxiety
+scores. Marijuana-only use was not statistically
+significant after adjustment.
+
+Among young adults, all three substance use
+categories were associated with higher anxiety
+scores at the nominal 5% significance level.
+
+## Psychological Distress Results
+
+```{r spd-regression}
+spd_or %>%
+  select(
+    Substance_Group,
+    estimate,
+    conf.low,
+    conf.high,
+    p.value
+  ) %>%
+  kable(
+    digits = 4,
+    caption = "Adjusted psychological distress odds ratios"
+  )
+```
+
+Young adult co-users had approximately 2.27 times
+the adjusted odds of serious psychological distress
+compared with participants reporting neither
+exposure.
+
+## Interaction Results
+
+```{r interaction-results}
+interaction %>%
+  select(
+    Population,
+    estimate,
+    conf.low,
+    conf.high,
+    p.value
+  ) %>%
+  kable(
+    digits = 4,
+    caption = "Multiplicative interaction estimates"
+  )
+```
+
+The adolescent interaction odds ratio was
+approximately 0.376, indicating a statistically
+significant negative interaction on the
+multiplicative odds scale at the nominal 5%
+significance level.
+
+This does not indicate that co-use is protective.
+Co-users continued to exhibit higher adjusted
+odds of depression than the reference group.
+
+The young adult interaction was not statistically
+significant.
+
+# Model Evaluation
+
+## Sensitivity Analysis
+
+```{r sensitivity-table}
+sensitivity %>%
+  kable(
+    digits = 3,
+    caption = "Comparison of adjustment specifications"
+  )
+```
+
+```{r sensitivity-figure}
+show_figure("09_sensitivity_analysis.png")
+```
+
+Additional covariate adjustment attenuated the
+estimated depression odds ratios.
+
+However, attenuation does not establish that the
+additional variables causally explain the
+associations.
+
+## Preliminary Reliability Screening
+
+```{r reliability-table}
+reliability %>%
+  select(
+    Population,
+    Outcome,
+    use_group,
+    Estimate,
+    n,
+    Relative_SE,
+    Reliability
+  ) %>%
+  kable(
+    digits = 4,
+    caption = "Preliminary prevalence reliability assessment"
+  )
+```
+
+All twelve prevalence estimates passed the
+project's preliminary reliability screen.
+
+This screen is not equivalent to applying every
+official NSDUH estimate suppression criterion.
+
+## Multiple Testing Correction
+
+The Holm procedure was applied across the six
+fully adjusted depression contrasts.
+
+```{r multiple-testing}
+multiple %>%
+  select(
+    Population,
+    Substance_Group,
+    p.value,
+    Adjusted_P,
+    Significant
+  ) %>%
+  kable(
+    digits = 5,
+    caption = "Holm-adjusted hypothesis testing"
+  )
+```
+
+Five of the six depression contrasts remained
+statistically significant after Holm correction.
+
+Other regression and interaction tests are
+reported using nominal significance levels.
+
+# Discussion
+
+The analysis identified associations between
+substance use patterns and mental health outcomes
+among adolescents and young adults.
+
+Adolescent participants reporting nicotine vaping,
+marijuana use, or both exhibited elevated adjusted
+odds of depression.
+
+Among young adults, marijuana use and co-use
+showed statistically significant associations
+with depression, anxiety, and psychological
+distress.
+
+The nicotine-only results illustrate the importance
+of covariate adjustment. Although nicotine vaping
+was associated with higher unadjusted depression
+prevalence among young adults, the association
+was not statistically significant in the expanded
+depression model.
+
+The interaction findings suggest that the joint
+association among adolescents is smaller than
+would be expected under a multiplicative odds
+model.
+
+The results support examining multiple mental
+health outcomes and substance use patterns rather
+than relying on a single outcome or exposure.
+
+# Limitations
+
+Several limitations should be considered.
+
+- The cross-sectional design prevents causal
+  inference.
+
+- Substance use and mental health information
+  may be affected by self-reporting bias.
+
+- Unmeasured confounding may influence estimated
+  associations.
+
+- Past-month substance use and past-year depression
+  measurements have different reference periods.
+
+- Adolescent substance use groups contain fewer
+  observations than the reference group.
+
+- Youth and adult outcome measures may differ in
+  their measurement characteristics.
+
+- General health may be related to both exposure
+  and outcome, complicating its interpretation.
+
+- Separate age-specific models do not formally
+  establish differences between developmental
+  groups.
+
+- Additional model diagnostics and official
+  reliability criteria should be considered
+  before treating the results as definitive.
+
+# Reproducibility
+
+The analysis was implemented using R and managed
+through Git and GitHub.
+
+The project contains five analytical scripts:
+
+1. Data validation.
+2. Survey-weighted exploratory analysis.
+3. Statistical visualization.
+4. Regression and sensitivity analysis.
+5. Statistical evaluation.
+
+The complete analytical pipeline can be executed
+from the repository root using:
+
+```bash
+Rscript run_analysis.R
+```
+
+The analysis generates 16 statistical tables,
+9 research figures, and software environment
+information.
+
+The raw dataset is maintained locally rather
+than committed to the GitHub repository.
+
+# Conclusion
+
+This study examined relationships between nicotine
+vaping, marijuana use, and mental health across
+adolescent and young adult populations.
+
+Survey-weighted analyses identified elevated
+depression prevalence, anxiety scores, and
+psychological distress among several substance
+use groups.
+
+Many associations remained statistically
+significant following covariate adjustment.
+
+The findings highlight the importance of examining
+substance use patterns within developmental
+contexts and considering multiple mental health
+outcomes.
+
+Future research using longitudinal data could
+provide further insight into temporal relationships
+and potential mechanisms.
+
+# References
+
+1. Substance Abuse and Mental Health Services
+   Administration. National Survey on Drug Use
+   and Health, 2024 Public Use Data.
+
+   https://www.samhsa.gov/data/data-we-collect/nsduh-national-survey-drug-use-and-health/datafiles/2024
+
+2. SAMHSA. NSDUH 2024 Public Use File Data
+   Users' Guide.
+
+   https://www.samhsa.gov/data/report/nsduh-2024-puf-data-users-guide
+
+3. Lumley, T. (2010). Complex Surveys:
+   A Guide to Analysis Using R. Wiley.
+
+4. Holm, S. (1979). A simple sequentially
+   rejective multiple test procedure.
+   Scandinavian Journal of Statistics, 6(2), 65–70.
+
+# Appendix: Software Environment
+
+```{r software}
+cat(
+  readLines("../outputs/session_info.txt"),
+  sep = "\n"
+)
+```
